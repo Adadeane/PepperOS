@@ -71,10 +71,12 @@
 
   <!-- The Windows SDK 26100 and the SDK.Contracts package both ship
        Windows.System.Profile.ProfileRetailInfoContract; CSC refuses the
-       duplicate (CS1704). Drop the package's copy, keep the SDK's. -->
+       duplicate (CS1704). Drop the package's copy, keep the SDK's.
+       (Metadata must be qualified %(Reference.HintPath): some Reference
+       items, e.g. the WebView2 winmd, define no HintPath at all.) -->
   <Target Name="RemoveDuplicateProfileRetailInfoContract" AfterTargets="ResolveNuGetPackageAssets">
     <ItemGroup>
-      <_DuplicateContract Include="@(Reference)" Condition="$([System.String]::Copy('%(HintPath)').Contains('microsoft.windows.sdk.contracts')) And $([System.String]::Copy('%(Filename)').Equals('Windows.System.Profile.ProfileRetailInfoContract'))" />
+      <_DuplicateContract Include="@(Reference)" Condition="$([System.String]::Copy('%(Reference.HintPath)').Contains('microsoft.windows.sdk.contracts')) And $([System.String]::Copy('%(Reference.Filename)').Equals('Windows.System.Profile.ProfileRetailInfoContract'))" />
       <Reference Remove="@(_DuplicateContract)" />
     </ItemGroup>
     <Message Text="Removed duplicate contract references: @(_DuplicateContract->'%(HintPath)')" Importance="high" />
