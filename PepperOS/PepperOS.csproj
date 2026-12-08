@@ -71,15 +71,15 @@
 
   <!-- The Windows SDK 26100 and the SDK.Contracts package both ship
        Windows.System.Profile.ProfileRetailInfoContract; CSC refuses the
-       duplicate (CS1704). Drop the package's copy, keep the SDK's.
-       (Metadata must be qualified %(Reference.HintPath): some Reference
-       items, e.g. the WebView2 winmd, define no HintPath at all.) -->
-  <Target Name="RemoveDuplicateProfileRetailInfoContract" AfterTargets="ResolveNuGetPackageAssets">
+       duplicate (CS1704). CSC takes its references from ReferencePath
+       (the resolved references), so drop the package's copy there and
+       keep the SDK's. -->
+  <Target Name="RemoveDuplicateProfileRetailInfoContract" AfterTargets="ResolveAssemblyReferences">
     <ItemGroup>
-      <_DuplicateContract Include="@(Reference)" Condition="$([System.String]::Copy('%(Reference.HintPath)').Contains('microsoft.windows.sdk.contracts')) And $([System.String]::Copy('%(Reference.Filename)').Equals('Windows.System.Profile.ProfileRetailInfoContract'))" />
-      <Reference Remove="@(_DuplicateContract)" />
+      <_DuplicateContract Include="@(ReferencePath)" Condition="$([System.String]::Copy('%(Identity)').Contains('microsoft.windows.sdk.contracts')) And $([System.String]::Copy('%(Filename)').Equals('Windows.System.Profile.ProfileRetailInfoContract'))" />
+      <ReferencePath Remove="@(_DuplicateContract)" />
     </ItemGroup>
-    <Message Text="Removed duplicate contract references: @(_DuplicateContract->'%(HintPath)')" Importance="high" />
+    <Message Text="Removed duplicate contract references: @(_DuplicateContract)" Importance="high" />
   </Target>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
 </Project>
