@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 using Windows.UI.Xaml.Controls;
 
@@ -10,9 +11,9 @@ namespace PepperOS
             this.InitializeComponent();
         }
 
-        private void webView_CoreWebView2InitializationCompleted(WebView2 sender, CoreWebView2InitializationCompletedEventArgs args)
+        private void webView_CoreWebView2Initialized(WebView2 sender, CoreWebView2InitializedEventArgs args)
         {
-            if (!args.IsSuccess)
+            if (args.Exception != null)
             {
                 webView.Visibility = Windows.UI.Xaml.Visibility.Collapsed;
                 errorText.Visibility = Windows.UI.Xaml.Visibility.Visible;

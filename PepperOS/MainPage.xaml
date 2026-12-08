@@ -14,7 +14,7 @@
             Source="https://os.evilwizardco.com"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
-            CoreWebView2InitializationCompleted="webView_CoreWebView2InitializationCompleted" />
+            CoreWebView2Initialized="webView_CoreWebView2Initialized" />
         <TextBlock x:Name="errorText"
             Visibility="Collapsed"
             TextWrapping="Wrap"
