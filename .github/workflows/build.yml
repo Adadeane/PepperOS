@@ -48,10 +48,17 @@ jobs:
         run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
 
       - name: List build output
+        if: always()
         shell: pwsh
         run: |
-          Get-ChildItem -Recurse -Filter *.msixbundle PepperOS\AppxPackages | ForEach-Object { echo $_.FullName }
-          Get-ChildItem -Recurse PepperOS\AppxPackages | ForEach-Object { echo $_.FullName }
+          echo "--- AppxPackages:"
+          Get-ChildItem -Recurse PepperOS\AppxPackages -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
+          echo "--- obj/x64/Release (generated .g.cs?):"
+          Get-ChildItem -Recurse PepperOS\obj\x64\Release -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
+          echo "--- try running the XAML compiler target directly:"
+          msbuild PepperOS\PepperOS.csproj /t:XamlMarkupCompilePass1 /p:Configuration=Release /p:Platform=x64 /nologo
+          echo "--- obj after direct XAML target run:"
+          Get-ChildItem -Recurse PepperOS\obj\x64\Release -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
 
       - name: Upload app package
         uses: actions/upload-artifact@v4
