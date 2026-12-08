@@ -27,19 +27,6 @@ jobs:
           echo "CER_PATH=$env:RUNNER_TEMP\PepperOS.cer" >> $env:GITHUB_ENV
           echo "Certificate thumbprint: $thumb"
 
-      - name: Diagnose UWP targets
-        shell: pwsh
-        run: |
-          echo "--- files defining XamlMarkupCompilePass1 (whole MSBuild tree + NuGet cache):"
-          $roots = @("C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild", "C:\Users\runneradmin\.nuget\packages\microsoft.netcore.universalwindowsplatform", "C:\Users\runneradmin\.nuget\packages\microsoft.ui.xaml")
-          foreach ($root in $roots) {
-            Get-ChildItem $root -Recurse -Filter "*.targets" -ErrorAction SilentlyContinue | Where-Object { (Select-String -Path $_.FullName -Pattern 'Target Name="XamlMarkupCompilePass1"' -Quiet) } | ForEach-Object { echo $_.FullName }
-          }
-          echo "--- files defining InProcessXamlMarkupCompilePass1:"
-          foreach ($root in $roots) {
-            Get-ChildItem $root -Recurse -Filter "*.targets" -ErrorAction SilentlyContinue | Where-Object { (Select-String -Path $_.FullName -Pattern 'Target Name="InProcessXamlMarkupCompilePass1"' -Quiet) } | ForEach-Object { echo $_.FullName }
-          }
-
       - name: Restore NuGet packages
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
 
@@ -50,14 +37,8 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          echo "--- AppxPackages:"
+          Get-ChildItem -Recurse -Filter *.msixbundle PepperOS\AppxPackages -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
           Get-ChildItem -Recurse PepperOS\AppxPackages -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
-          echo "--- obj/x64/Release (generated .g.cs?):"
-          Get-ChildItem -Recurse PepperOS\obj\x64\Release -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
-          echo "--- try running the XAML compiler target directly:"
-          msbuild PepperOS\PepperOS.csproj /t:XamlMarkupCompilePass1 /p:Configuration=Release /p:Platform=x64 /nologo
-          echo "--- obj after direct XAML target run:"
-          Get-ChildItem -Recurse PepperOS\obj\x64\Release -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
 
       - name: Upload app package
         uses: actions/upload-artifact@v4

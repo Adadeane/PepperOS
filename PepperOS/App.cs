@@ -1,4 +1,5 @@
 using System;
+using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.UI.ViewManagement;
@@ -8,12 +9,17 @@ using Windows.UI.Xaml.Navigation;
 
 namespace PepperOS
 {
-    sealed partial class App : Application
+    public sealed class App : Application
     {
         public App()
         {
-            this.InitializeComponent();
+            this.Resources.MergedDictionaries.Add(new XamlControlsResources());
             this.Suspending += OnSuspending;
+        }
+
+        static void Main(string[] args)
+        {
+            Application.Start((p) => new App());
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
