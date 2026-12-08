@@ -30,6 +30,20 @@ jobs:
       - name: Restore NuGet packages
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
 
+      - name: Diagnose restore graph
+        shell: pwsh
+        run: |
+          $assets = Get-Content PepperOS\obj\project.assets.json -Raw | ConvertFrom-Json
+          echo "--- targets:"
+          $assets.targets.PSObject.Properties.Name
+          echo "--- libraries with net462 in their compile/runtime assets:"
+          foreach ($t in $assets.targets.PSObject.Properties.Value) {
+            foreach ($lib in $t.PSObject.Properties) {
+              $json = $lib.Value | ConvertTo-Json -Depth 6 -Compress
+              if ($json -match 'net462|net4|Framework') { echo $lib.Name; echo $json }
+            }
+          }
+
       - name: Build UWP package
         run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
 
