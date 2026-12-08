@@ -30,6 +30,12 @@ jobs:
       - name: Restore NuGet packages
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
 
+      - name: Diagnose CoreRuntime targets
+        shell: pwsh
+        run: |
+          $f = "C:\Program Files (x86)\Microsoft SDKs\UWPNuGetPackages\microsoft.net.uwpcoreruntimesdk\2.2.14\tools\CoreRuntime\Microsoft.Net.CoreRuntime.targets"
+          Get-Content $f | Select-Object -Skip 195 -First 55 | ForEach-Object { echo $_ }
+
       - name: Build UWP package
         run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:TargetArch=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
 
