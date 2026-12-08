@@ -1,0 +1,52 @@
+name: Build PepperOS UWP
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Generate test certificate
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Pepper" -CertStoreLocation "Cert:\CurrentUser\My" -NotAfter (Get-Date).AddYears(5)
+          $thumb = $cert.Thumbprint
+          echo "CERT_THUMBPRINT=$thumb" >> $env:GITHUB_ENV
+          $pwd = ConvertTo-SecureString -String "PepperOS!" -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "$env:RUNNER_TEMP\PepperOS.pfx" -Password $pwd | Out-Null
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\PepperOS.cer" | Out-Null
+          echo "PFX_PATH=$env:RUNNER_TEMP\PepperOS.pfx" >> $env:GITHUB_ENV
+          echo "CER_PATH=$env:RUNNER_TEMP\PepperOS.cer" >> $env:GITHUB_ENV
+          echo "Certificate thumbprint: $thumb"
+
+      - name: Restore NuGet packages
+        run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
+
+      - name: Build UWP package
+        run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
+
+      - name: List build output
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Filter *.msixbundle PepperOS\AppxPackages | ForEach-Object { echo $_.FullName }
+          Get-ChildItem -Recurse PepperOS\AppxPackages | ForEach-Object { echo $_.FullName }
+
+      - name: Upload app package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PepperOS-Appx
+          path: PepperOS/AppxPackages/**
+
+      - name: Upload certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: PepperOS-Cert
+          path: ${{ env.CER_PATH }}
