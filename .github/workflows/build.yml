@@ -33,8 +33,11 @@ jobs:
       - name: Diagnose CoreRuntime targets
         shell: pwsh
         run: |
-          $f = "C:\Program Files (x86)\Microsoft SDKs\UWPNuGetPackages\microsoft.net.uwpcoreruntimesdk\2.2.14\tools\CoreRuntime\Microsoft.Net.CoreRuntime.targets"
-          Get-Content $f | Select-Object -Skip 195 -First 55 | ForEach-Object { echo $_ }
+          $dir = "C:\Program Files (x86)\Microsoft SDKs\UWPNuGetPackages\microsoft.net.uwpcoreruntimesdk\2.2.14\tools\CoreRuntime"
+          echo "--- _PlatformTargetForCoreRuntime definitions:"
+          Select-String -Path "$dir\*.targets" -Pattern "_PlatformTargetForCoreRuntime" | ForEach-Object { echo "$($_.Filename):$($_.LineNumber): $($_.Line.Trim())" }
+          echo "--- ComputeWireUpCoreRuntimeParameters target:"
+          Select-String -Path "$dir\*.targets" -Pattern "ComputeWireUpCoreRuntimeParameters" | ForEach-Object { echo "$($_.Filename):$($_.LineNumber): $($_.Line.Trim())" }
 
       - name: Build UWP package
         run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:TargetArch=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
