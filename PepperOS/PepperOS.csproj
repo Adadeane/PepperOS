@@ -74,8 +74,10 @@
        duplicate (CS1704). Drop the package's copy, keep the SDK's. -->
   <Target Name="RemoveDuplicateProfileRetailInfoContract" AfterTargets="ResolveNuGetPackageAssets">
     <ItemGroup>
-      <Reference Remove="@(Reference)" Condition="$([System.String]::Copy('%(Reference.HintPath)').Contains('microsoft.windows.sdk.contracts')) And $([System.String]::Copy('%(Reference.Filename)').Equals('Windows.System.Profile.ProfileRetailInfoContract'))" />
+      <_DuplicateContract Include="@(Reference)" Condition="$([System.String]::Copy('%(HintPath)').Contains('microsoft.windows.sdk.contracts')) And $([System.String]::Copy('%(Filename)').Equals('Windows.System.Profile.ProfileRetailInfoContract'))" />
+      <Reference Remove="@(_DuplicateContract)" />
     </ItemGroup>
+    <Message Text="Removed duplicate contract references: @(_DuplicateContract->'%(HintPath)')" Importance="high" />
   </Target>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
 </Project>
