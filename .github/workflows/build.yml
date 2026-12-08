@@ -30,19 +30,15 @@ jobs:
       - name: Diagnose UWP targets
         shell: pwsh
         run: |
-          echo "--- file containing the XamlMarkupCompilePass1 target:"
-          $f = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\" -Recurse -Filter "*.targets" | Where-Object { (Select-String -Path $_.FullName -Pattern '<Target Name="XamlMarkupCompilePass1"' -Quiet) } | Select-Object -First 1 -ExpandProperty FullName
-          echo $f
-          echo "--- target definition:"
-          $lines = Get-Content $f
-          for ($i = 0; $i -lt $lines.Count; $i++) {
-            if ($lines[$i] -match 'Target Name="XamlMarkupCompilePass1"') {
-              $lines[$i..([Math]::Min($i+45, $lines.Count-1))] | ForEach-Object { echo $_ }
-              break
-            }
+          echo "--- files defining XamlMarkupCompilePass1 (whole MSBuild tree + NuGet cache):"
+          $roots = @("C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild", "C:\Users\runneradmin\.nuget\packages\microsoft.netcore.universalwindowsplatform", "C:\Users\runneradmin\.nuget\packages\microsoft.ui.xaml")
+          foreach ($root in $roots) {
+            Get-ChildItem $root -Recurse -Filter "*.targets" -ErrorAction SilentlyContinue | Where-Object { (Select-String -Path $_.FullName -Pattern 'Target Name="XamlMarkupCompilePass1"' -Quiet) } | ForEach-Object { echo $_.FullName }
           }
-          echo "--- how it is wired into the build (CSharp.targets):"
-          Select-String -Path "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\v18.0\Microsoft.Windows.UI.Xaml.CSharp.targets" -Pattern "XamlMarkupCompilePass1|CoreCompileDependsOn|MarkupCompile" | ForEach-Object { echo ($_.LineNumber.ToString() + ": " + $_.Line.Trim()) }
+          echo "--- files defining InProcessXamlMarkupCompilePass1:"
+          foreach ($root in $roots) {
+            Get-ChildItem $root -Recurse -Filter "*.targets" -ErrorAction SilentlyContinue | Where-Object { (Select-String -Path $_.FullName -Pattern 'Target Name="InProcessXamlMarkupCompilePass1"' -Quiet) } | ForEach-Object { echo $_.FullName }
+          }
 
       - name: Restore NuGet packages
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
