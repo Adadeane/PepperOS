@@ -61,9 +61,21 @@
     <PackageReference Include="Microsoft.Web.WebView2">
       <Version>1.0.3179.45</Version>
     </PackageReference>
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts">
+      <Version>10.0.26100.1</Version>
+    </PackageReference>
     <PackageReference Include="Microsoft.UI.Xaml">
       <Version>2.8.7</Version>
     </PackageReference>
   </ItemGroup>
+
+  <!-- The Windows SDK 26100 and the SDK.Contracts package both ship
+       Windows.System.Profile.ProfileRetailInfoContract; CSC refuses the
+       duplicate (CS1704). Drop the package's copy, keep the SDK's. -->
+  <Target Name="RemoveDuplicateProfileRetailInfoContract" AfterTargets="ResolveNuGetPackageAssets">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="$([System.String]::Copy('%(Reference.HintPath)').Contains('microsoft.windows.sdk.contracts')) And $([System.String]::Copy('%(Reference.Filename)').Equals('Windows.System.Profile.ProfileRetailInfoContract'))" />
+    </ItemGroup>
+  </Target>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
 </Project>
