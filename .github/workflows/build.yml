@@ -27,6 +27,21 @@ jobs:
           echo "CER_PATH=$env:RUNNER_TEMP\PepperOS.cer" >> $env:GITHUB_ENV
           echo "Certificate thumbprint: $thumb"
 
+      - name: Diagnose UWP targets
+        shell: pwsh
+        run: |
+          echo "--- WindowsXaml folders:"
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\" | Select-Object Name
+          echo "--- CSharp.targets location:"
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\" -Recurse -Filter "Microsoft.Windows.UI.Xaml.CSharp.targets" | Select-Object FullName
+          echo "--- contract/winmd mentions in XAML targets:"
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\" -Recurse -Filter "*.targets" | ForEach-Object {
+            $hits = Select-String -Path $_.FullName -Pattern "UniversalApiContract|MarkupCompilePass1" | Select-Object -First 4
+            if ($hits) { echo $_.FullName; $hits | ForEach-Object { echo ("  " + $_.LineNumber + ": " + $_.Line.Trim()) } }
+          }
+          echo "--- UWP template search:"
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\ProjectTemplates" -Recurse -Filter "*.zip" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "Blank|UAP|Universal" } | Select-Object -First 10 FullName
+
       - name: Restore NuGet packages
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
 
