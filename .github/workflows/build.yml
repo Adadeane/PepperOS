@@ -37,14 +37,14 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Get-ChildItem -Recurse -Filter *.msixbundle PepperOS\AppxPackages -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
-          Get-ChildItem -Recurse PepperOS\AppxPackages -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
+          Get-ChildItem -Recurse -Filter *.msixbundle PepperOS\AppPackages -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
+          Get-ChildItem -Recurse PepperOS\AppPackages -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName }
 
       - name: Upload app package
         uses: actions/upload-artifact@v4
         with:
           name: PepperOS-Appx
-          path: PepperOS/AppxPackages/**
+          path: PepperOS/AppPackages/**
 
       - name: Upload certificate
         uses: actions/upload-artifact@v4
