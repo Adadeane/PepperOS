@@ -30,17 +30,16 @@ jobs:
       - name: Diagnose UWP targets
         shell: pwsh
         run: |
-          echo "--- WindowsXaml folders:"
-          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\" | Select-Object Name
-          echo "--- CSharp.targets location:"
-          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\" -Recurse -Filter "Microsoft.Windows.UI.Xaml.CSharp.targets" | Select-Object FullName
-          echo "--- contract/winmd mentions in XAML targets:"
-          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Microsoft\WindowsXaml\" -Recurse -Filter "*.targets" | ForEach-Object {
-            $hits = Select-String -Path $_.FullName -Pattern "UniversalApiContract|MarkupCompilePass1" | Select-Object -First 4
-            if ($hits) { echo $_.FullName; $hits | ForEach-Object { echo ("  " + $_.LineNumber + ": " + $_.Line.Trim()) } }
-          }
-          echo "--- UWP template search:"
-          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\ProjectTemplates" -Recurse -Filter "*.zip" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "Blank|UAP|Universal" } | Select-Object -First 10 FullName
+          echo "--- preprocessed project (resolves the XAML targets import):"
+          msbuild PepperOS\PepperOS.csproj /pp:pp.xml /p:Configuration=Release /p:Platform=x64 /nologo
+          echo "--- XAML targets import resolved to:"
+          Select-String -Path pp.xml -Pattern "Windows.UI.Xaml.CSharp.targets" | Select-Object -First 3 | ForEach-Object { echo $_.Line.Trim() }
+          echo "--- UniversalApiContract references in evaluated project:"
+          Select-String -Path pp.xml -Pattern "UniversalApiContract" | Select-Object -First 8 | ForEach-Object { echo $_.Line.Trim() }
+          echo "--- MarkupCompilePass1 in evaluated project:"
+          Select-String -Path pp.xml -Pattern "MarkupCompilePass1" | Select-Object -First 5 | ForEach-Object { echo $_.Line.Trim() }
+          echo "--- template zips on runner:"
+          Get-ChildItem "C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\ProjectTemplates" -Recurse -Filter "*.zip" -ErrorAction SilentlyContinue | Select-Object -First 15 FullName
 
       - name: Restore NuGet packages
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
