@@ -27,6 +27,16 @@ jobs:
           echo "CER_PATH=$env:RUNNER_TEMP\PepperOS.cer" >> $env:GITHUB_ENV
           echo "Certificate thumbprint: $thumb"
 
+      - name: Diagnose SDK location
+        shell: pwsh
+        run: |
+          echo "--- Windows Kits 10 contents:"
+          Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\" | Select-Object Name
+          echo "--- UAP.props locations:"
+          Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\" -Recurse -Filter "UAP.props" -ErrorAction SilentlyContinue | Select-Object FullName
+          echo "--- References versions:"
+          Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\References\" -ErrorAction SilentlyContinue | Select-Object Name
+
       - name: Restore NuGet packages
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
 
