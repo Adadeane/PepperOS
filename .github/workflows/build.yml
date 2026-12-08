@@ -31,7 +31,7 @@ jobs:
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
 
       - name: Build UWP package
-        run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
+        run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:TargetArch=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
 
       - name: List build output
         if: always()
