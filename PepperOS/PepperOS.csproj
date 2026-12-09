@@ -40,14 +40,13 @@
          its frameworks cannot install on the Xbox: 2.3 demands 60521 but the
          runner ships 60518 (0x80073CF3), and 2.2 cannot install while the
          console runs (0x80073D02, Xbox.Guide uses it). With the toolchain off
-         the IL assembly IS the app, so the package must contain it as
-         PepperOS.dll next to the UWPHOST stub exe — otherwise the stub finds
-         no assembly and the app dies at the loader (splash, then instant
-         close). The app then uses Microsoft.NET.CoreRuntime/CoreFramework
-         2.2, already on the console. NOTE: a PackagingOutputs attempt to add
-         the DLL failed (APPX0702) because no PepperOS.dll exists at payload
-         time — the DLL is produced by the CoreRuntime wire-up, and where
-         that runs is still being diagnosed. -->
+         the app runs on CoreCLR: the CoreRuntime wire-up generates a UWPHOST
+         stub as PepperOS.exe at the package root and puts the real managed
+         assembly at entrypoint\PepperOS.exe. There is NO PepperOS.dll in a
+         CoreCLR build — that is the .NET Native layout, and chasing it cost
+         a day: the "missing DLL" theory was wrong, the CoreCLR package was
+         complete all along. The app then uses Microsoft.NET.CoreRuntime /
+         CoreFramework 2.2, already on the console. -->
     <UseDotNetNativeToolchain>false</UseDotNetNativeToolchain>
   </PropertyGroup>
   <ItemGroup>

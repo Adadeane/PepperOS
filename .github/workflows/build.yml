@@ -14,32 +14,6 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      # Diagnostic for the CoreCLR payload fix (2026-12-09): dump the real
-      # target names from Microsoft.AppxPackage.Targets on this runner, so a
-      # failed payload hook can be corrected from ground truth, not guesses.
-      # Uploaded as an artifact because Actions logs are not reachable.
-      - name: Dump AppxPackage targets
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          $out = Join-Path $env:RUNNER_TEMP "appx-targets-dump.txt"
-          $f = Get-ChildItem -Path "${env:ProgramFiles}\Microsoft Visual Studio" -Recurse -Filter "Microsoft.AppxPackage.Targets" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($null -eq $f) { "Microsoft.AppxPackage.Targets NOT FOUND" | Out-File $out }
-          else {
-            $f.FullName | Out-File $out
-            Select-String -Path $f.FullName -Pattern '<Target Name="([^"]*(Appx|Payload|PriFile|Packaging|CreateAppx|GenerateProject)[^"]*)"' | ForEach-Object { $_.Matches.Groups[1].Value } | Out-File $out -Append
-            "--- PackagingOutputs lines ---" | Out-File $out -Append
-            Select-String -Path $f.FullName -Pattern 'PackagingOutputs' | Select-Object -First 25 | ForEach-Object { $_.Line.Trim() } | Out-File $out -Append
-          }
-          Get-Content $out
-
-      - name: Upload AppxPackage targets dump
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: AppxPackageTargetsDump
-          path: ${{ runner.temp }}/appx-targets-dump.txt
-
       - name: Generate test certificate
         shell: pwsh
         run: |
@@ -59,16 +33,13 @@ jobs:
       - name: Build UWP package
         shell: pwsh
         run: |
-          msbuild PepperOS.sln /v:detailed /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!" > "$env:RUNNER_TEMP\build.log" 2>&1
+          msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!" > "$env:RUNNER_TEMP\build.log" 2>&1
           if ($LASTEXITCODE -ne 0) { throw "msbuild failed with exit code $LASTEXITCODE" }
 
       # Build-log capture: Actions logs are not reachable from outside, so a
       # failed build must leave its log as an artifact to be diagnosed.
-      # Detailed verbosity, uploaded always: this run is a diagnostic for the
-      # CoreCLR payload (where the UWPHOST stub comes from, and what should
-      # produce PepperOS.dll). Remove /v:detailed once the fix lands.
       - name: Upload build log
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: BuildLog
@@ -106,8 +77,10 @@ jobs:
           Expand-Archive "$tmp\app.zip" -DestinationPath "$tmp\app" -Force
           Get-ChildItem -Recurse "$tmp\app" | ForEach-Object { echo $_.FullName }
           $dll = Test-Path "$tmp\app\PepperOS.dll"
+          $entrypoint = Test-Path "$tmp\app\entrypoint\PepperOS.exe"
           $exe = Get-Item "$tmp\app\PepperOS.exe" -ErrorAction SilentlyContinue
           $native = $null -ne $exe -and $exe.Length -gt 1MB
-          if ($dll) { echo "PepperOS.dll present in package" }
+          if ($dll) { echo "PepperOS.dll present in package (.NET Native)" }
+          elseif ($entrypoint) { echo "entrypoint\PepperOS.exe present in package (CoreCLR managed assembly)" }
           elseif ($native) { echo "Native PepperOS.exe present in package ($($exe.Length) bytes)" }
-          else { throw "No app code in package: no PepperOS.dll and PepperOS.exe is only $($exe.Length) bytes" }
+          else { throw "No app code in package: no PepperOS.dll, no entrypoint\PepperOS.exe, and PepperOS.exe is only $($exe.Length) bytes" }
