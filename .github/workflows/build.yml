@@ -57,7 +57,19 @@ jobs:
         run: msbuild PepperOS.sln /t:Restore /p:Configuration=Release /p:Platform=x64
 
       - name: Build UWP package
-        run: msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!"
+        shell: pwsh
+        run: |
+          msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!" > "$env:RUNNER_TEMP\build.log" 2>&1
+          if ($LASTEXITCODE -ne 0) { throw "msbuild failed with exit code $LASTEXITCODE" }
+
+      # Build-log capture: Actions logs are not reachable from outside, so a
+      # failed build must leave its log as an artifact to be diagnosed.
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildLog
+          path: ${{ runner.temp }}/build.log
 
       - name: List build output
         if: always()
