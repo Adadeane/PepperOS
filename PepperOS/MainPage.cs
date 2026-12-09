@@ -1,6 +1,12 @@
+// Legacy UWP WebView (Windows.UI.Xaml.Controls.WebView, EdgeHTML).
+// WebView2 is not supported on Xbox
+// (https://learn.microsoft.com/en-us/windows/uwp/apps-for-xbox/application-architecture),
+// and the WebView2 shell crashed on launch on the Xbox One S (splash, then
+// silent close, no error code). This is the Xbox-supported path for a thin
+// website-hosting shell. Risk: old Edge may not run the site's modern JS or
+// Gamepad API the way WebView2 does.
+
 using System;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.Web.WebView2.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -8,22 +14,22 @@ namespace PepperOS
 {
     public sealed class MainPage : Page
     {
-        private WebView2 webView;
+        private WebView webView;
         private TextBlock errorText;
 
         public MainPage()
         {
             var grid = new Grid();
 
-            webView = new WebView2();
+            webView = new WebView();
             webView.Source = new Uri("https://os.evilwizardco.com");
             webView.HorizontalAlignment = HorizontalAlignment.Stretch;
             webView.VerticalAlignment = VerticalAlignment.Stretch;
-            webView.CoreWebView2Initialized += WebView_CoreWebView2Initialized;
+            webView.NavigationFailed += WebView_NavigationFailed;
             grid.Children.Add(webView);
 
             errorText = new TextBlock();
-            errorText.Text = "PepperOS could not start the browser engine. Check the connection and relaunch.";
+            errorText.Text = "PepperOS could not load the site. Check the connection and relaunch.";
             errorText.TextWrapping = TextWrapping.Wrap;
             errorText.HorizontalAlignment = HorizontalAlignment.Center;
             errorText.VerticalAlignment = VerticalAlignment.Center;
@@ -34,13 +40,10 @@ namespace PepperOS
             this.Content = grid;
         }
 
-        private void WebView_CoreWebView2Initialized(WebView2 sender, CoreWebView2InitializedEventArgs args)
+        private void WebView_NavigationFailed(object sender, WebViewNavigationFailedEventArgs e)
         {
-            if (args.Exception != null)
-            {
-                webView.Visibility = Visibility.Collapsed;
-                errorText.Visibility = Visibility.Visible;
-            }
+            webView.Visibility = Visibility.Collapsed;
+            errorText.Visibility = Visibility.Visible;
         }
     }
 }
