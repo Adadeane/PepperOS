@@ -13,9 +13,7 @@
     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
     <TargetPlatformVersion>10.0.26100.0</TargetPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
-    <!-- win10-x64-aot is required by the .NET Native toolchain (ILC needs the
-         AOT runtime identifier listed, or the build fails at NuGet restore). -->
-    <RuntimeIdentifiers>win10;win10-x86;win10-x64;win10-arm;win10-arm64;win10-x64-aot</RuntimeIdentifiers>
+    <RuntimeIdentifiers>win10;win10-x86;win10-x64;win10-arm;win10-arm64</RuntimeIdentifiers>
     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
     <FileAlignment>512</FileAlignment>
     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
@@ -38,12 +36,16 @@
     <OutputPath>bin\x64\Release\</OutputPath>
     <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
     <EnableDotNetNativeCompatibleProfile>true</EnableDotNetNativeCompatibleProfile>
-    <!-- PepperOS fix (2026-12-09): with the toolchain off, the appx packaging
-         step omits the compiled assembly, so the bundle held only the 8 KB
-         apphost stub and the app died at the loader on the Xbox (splash, then
-         instant close). .NET Native is the standard UWP Release config: ILC
-         compiles the IL into the native exe, so no DLL is needed. -->
-    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
+    <!-- PepperOS fix (2026-12-09): CoreCLR route. .NET Native is off because
+         its frameworks cannot install on the Xbox: 2.3 demands 60521 but the
+         runner ships 60518 (0x80073CF3), and 2.2 cannot install while the
+         console runs (0x80073D02, Xbox.Guide uses it). With the toolchain off
+         the IL assembly IS the app, so it must be added to the appx payload
+         explicitly (see the BeforeGenerateProjectPriFile override below), or
+         the bundle holds only the 8 KB apphost stub and the app dies at the
+         loader (splash, then instant close). The app then uses
+         Microsoft.NET.CoreRuntime/CoreFramework 2.2, already on the console. -->
+    <UseDotNetNativeToolchain>false</UseDotNetNativeToolchain>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="App.cs" />
@@ -65,10 +67,9 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform">
-      <!-- PepperOS fix (2026-12-09): 6.2.15 pulls .NET Native 2.2.15, whose
-           framework demand is 2.3.60521.0, but the SDK ships 2.3.60518.0,
-           so the bundle failed deployment (0x80073CF3). 6.2.14 uses the 2.2
-           toolchain, which demands Framework/Runtime 2.2 at 2.2.29512.0. -->
+      <!-- PepperOS fix (2026-12-09): kept at 6.2.14. The version no longer
+           matters for native frameworks: with .NET Native off, the app uses
+           CoreRuntime/CoreFramework 2.2, already on the console. -->
       <Version>6.2.14</Version>
     </PackageReference>
     <PackageReference Include="Microsoft.Windows.SDK.Contracts">
@@ -93,4 +94,22 @@
   </Target>
 
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
+
+  <!-- PepperOS fix (2026-12-09): CoreCLR payload. With UseDotNetNativeToolchain
+       off, the appx packaging step omits the compiled assembly (only the 8 KB
+       apphost stub lands in the package, so the app dies at the loader).
+       Microsoft.AppxPackage.Targets defines BeforeGenerateProjectPriFile as an
+       empty override point; redefining it here (AFTER the WindowsXaml import,
+       so this definition wins over the SDK's empty one) adds the assembly to
+       the packaging outputs as a content file at the package root. -->
+  <Target Name="BeforeGenerateProjectPriFile">
+    <ItemGroup>
+      <PackagingOutputs Include="$(MSBuildProjectDirectory)\$(OutputPath)$(AssemblyName).dll">
+        <OutputGroup>ContentFilesProjectOutputGroup</OutputGroup>
+        <TargetPath>$(AssemblyName).dll</TargetPath>
+        <ProjectName>$(ProjectName)</ProjectName>
+      </PackagingOutputs>
+    </ItemGroup>
+    <Message Text="Including $(AssemblyName).dll in appx payload via PackagingOutputs" Importance="high" />
+  </Target>
 </Project>

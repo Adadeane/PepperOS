@@ -14,6 +14,32 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
+      # Diagnostic for the CoreCLR payload fix (2026-12-09): dump the real
+      # target names from Microsoft.AppxPackage.Targets on this runner, so a
+      # failed payload hook can be corrected from ground truth, not guesses.
+      # Uploaded as an artifact because Actions logs are not reachable.
+      - name: Dump AppxPackage targets
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "appx-targets-dump.txt"
+          $f = Get-ChildItem -Path "${env:ProgramFiles}\Microsoft Visual Studio" -Recurse -Filter "Microsoft.AppxPackage.Targets" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -eq $f) { "Microsoft.AppxPackage.Targets NOT FOUND" | Out-File $out }
+          else {
+            $f.FullName | Out-File $out
+            Select-String -Path $f.FullName -Pattern '<Target Name="([^"]*(Appx|Payload|PriFile|Packaging|CreateAppx|GenerateProject)[^"]*)"' | ForEach-Object { $_.Matches.Groups[1].Value } | Out-File $out -Append
+            "--- PackagingOutputs lines ---" | Out-File $out -Append
+            Select-String -Path $f.FullName -Pattern 'PackagingOutputs' | Select-Object -First 25 | ForEach-Object { $_.Line.Trim() } | Out-File $out -Append
+          }
+          Get-Content $out
+
+      - name: Upload AppxPackage targets dump
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppxPackageTargetsDump
+          path: ${{ runner.temp }}/appx-targets-dump.txt
+
       - name: Generate test certificate
         shell: pwsh
         run: |
