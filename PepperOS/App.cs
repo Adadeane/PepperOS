@@ -13,8 +13,25 @@ namespace PepperOS
     {
         public App()
         {
-            this.Resources.MergedDictionaries.Add(new XamlControlsResources());
+            // Hook the crash handler FIRST, before anything else can fail.
+            this.UnhandledException += OnUnhandledException;
+            StartupLog.Write("App ctor start");
+            try
+            {
+                this.Resources.MergedDictionaries.Add(new XamlControlsResources());
+                StartupLog.Write("App ctor XamlControlsResources added");
+            }
+            catch (Exception ex)
+            {
+                StartupLog.WriteException("App ctor XamlControlsResources", ex);
+            }
+            StartupLog.Write("App ctor done");
             this.Suspending += OnSuspending;
+        }
+
+        private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
+        {
+            StartupLog.WriteException("UnhandledException", e.Exception);
         }
 
         static void Main(string[] args)
@@ -24,25 +41,51 @@ namespace PepperOS
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {
-            Frame rootFrame = Window.Current.Content as Frame;
-
-            if (rootFrame == null)
+            try
             {
-                rootFrame = new Frame();
-                rootFrame.NavigationFailed += OnNavigationFailed;
-                Window.Current.Content = rootFrame;
-            }
+                StartupLog.Write("OnLaunched start PrelaunchActivated=" + e.PrelaunchActivated);
+                Frame rootFrame = Window.Current.Content as Frame;
 
-            if (e.PrelaunchActivated == false)
-            {
-                if (rootFrame.Content == null)
+                if (rootFrame == null)
                 {
-                    rootFrame.Navigate(typeof(MainPage), e.Arguments);
+                    rootFrame = new Frame();
+                    rootFrame.NavigationFailed += OnNavigationFailed;
+                    Window.Current.Content = rootFrame;
+                    StartupLog.Write("OnLaunched frame created");
                 }
-                Window.Current.Activate();
-            }
+                else
+                {
+                    StartupLog.Write("OnLaunched frame reused");
+                }
 
-            ApplicationView.GetForCurrentView().TryEnterFullScreenMode();
+                if (e.PrelaunchActivated == false)
+                {
+                    if (rootFrame.Content == null)
+                    {
+                        rootFrame.Navigate(typeof(MainPage), e.Arguments);
+                        StartupLog.Write("OnLaunched Navigate called");
+                    }
+                    else
+                    {
+                        StartupLog.Write("OnLaunched frame content already present");
+                    }
+                    Window.Current.Activate();
+                    StartupLog.Write("OnLaunched window activated");
+                }
+                else
+                {
+                    StartupLog.Write("OnLaunched prelaunch, skipping activate");
+                }
+
+                StartupLog.Write("OnLaunched entering fullscreen");
+                ApplicationView.GetForCurrentView().TryEnterFullScreenMode();
+                StartupLog.Write("OnLaunched fullscreen attempted");
+            }
+            catch (Exception ex)
+            {
+                StartupLog.WriteException("OnLaunched", ex);
+                throw;
+            }
         }
 
         void OnNavigationFailed(object sender, NavigationFailedEventArgs e)
