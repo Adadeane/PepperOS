@@ -13,7 +13,9 @@
     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
     <TargetPlatformVersion>10.0.26100.0</TargetPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
-    <RuntimeIdentifiers>win10;win10-x86;win10-x64;win10-arm;win10-arm64</RuntimeIdentifiers>
+    <!-- win10-x64-aot is required by the .NET Native toolchain (ILC needs the
+         AOT runtime identifier listed, or the build fails at NuGet restore). -->
+    <RuntimeIdentifiers>win10;win10-x86;win10-x64;win10-arm;win10-arm64;win10-x64-aot</RuntimeIdentifiers>
     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
     <FileAlignment>512</FileAlignment>
     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
