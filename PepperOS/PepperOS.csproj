@@ -65,7 +65,11 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform">
-      <Version>6.2.15</Version>
+      <!-- PepperOS fix (2026-12-09): 6.2.15 pulls .NET Native 2.2.15, whose
+           framework demand is 2.3.60521.0, but the SDK ships 2.3.60518.0,
+           so the bundle failed deployment (0x80073CF3). 6.2.14 uses the 2.2
+           toolchain, which demands Framework/Runtime 2.2 at 2.2.29512.0. -->
+      <Version>6.2.14</Version>
     </PackageReference>
     <PackageReference Include="Microsoft.Windows.SDK.Contracts">
       <Version>10.0.26100.1</Version>
@@ -88,9 +92,5 @@
     <Message Text="Removed duplicate contract references: @(_DuplicateContract)" Importance="high" />
   </Target>
 
-  <!-- PepperOS fix (2026-12-09): the appx packaging step omits the compiled
-       assembly. With UseDotNetNativeToolchain=false the IL assembly IS the
-       app, but the payload only gets the exe stub, so activation dies at the
-       loader on the Xbox (splash, then instant close). Add it explicitly. -->
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
 </Project>
