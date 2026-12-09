@@ -40,11 +40,14 @@
          its frameworks cannot install on the Xbox: 2.3 demands 60521 but the
          runner ships 60518 (0x80073CF3), and 2.2 cannot install while the
          console runs (0x80073D02, Xbox.Guide uses it). With the toolchain off
-         the IL assembly IS the app, so it must be added to the appx payload
-         explicitly (see the BeforeGenerateProjectPriFile override below), or
-         the bundle holds only the 8 KB apphost stub and the app dies at the
-         loader (splash, then instant close). The app then uses
-         Microsoft.NET.CoreRuntime/CoreFramework 2.2, already on the console. -->
+         the IL assembly IS the app, so the package must contain it as
+         PepperOS.dll next to the UWPHOST stub exe — otherwise the stub finds
+         no assembly and the app dies at the loader (splash, then instant
+         close). The app then uses Microsoft.NET.CoreRuntime/CoreFramework
+         2.2, already on the console. NOTE: a PackagingOutputs attempt to add
+         the DLL failed (APPX0702) because no PepperOS.dll exists at payload
+         time — the DLL is produced by the CoreRuntime wire-up, and where
+         that runs is still being diagnosed. -->
     <UseDotNetNativeToolchain>false</UseDotNetNativeToolchain>
   </PropertyGroup>
   <ItemGroup>
@@ -94,22 +97,4 @@
   </Target>
 
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
-
-  <!-- PepperOS fix (2026-12-09): CoreCLR payload. With UseDotNetNativeToolchain
-       off, the appx packaging step omits the compiled assembly (only the 8 KB
-       apphost stub lands in the package, so the app dies at the loader).
-       Microsoft.AppxPackage.Targets defines BeforeGenerateProjectPriFile as an
-       empty override point; redefining it here (AFTER the WindowsXaml import,
-       so this definition wins over the SDK's empty one) adds the assembly to
-       the packaging outputs as a content file at the package root. -->
-  <Target Name="BeforeGenerateProjectPriFile">
-    <ItemGroup>
-      <PackagingOutputs Include="$(MSBuildProjectDirectory)\$(OutputPath)$(AssemblyName).dll">
-        <OutputGroup>ContentFilesProjectOutputGroup</OutputGroup>
-        <TargetPath>$(AssemblyName).dll</TargetPath>
-        <ProjectName>$(ProjectName)</ProjectName>
-      </PackagingOutputs>
-    </ItemGroup>
-    <Message Text="Including $(AssemblyName).dll in appx payload via PackagingOutputs" Importance="high" />
-  </Target>
 </Project>

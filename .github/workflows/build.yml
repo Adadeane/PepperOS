@@ -59,13 +59,16 @@ jobs:
       - name: Build UWP package
         shell: pwsh
         run: |
-          msbuild PepperOS.sln /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!" > "$env:RUNNER_TEMP\build.log" 2>&1
+          msbuild PepperOS.sln /v:detailed /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Always /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundlePlatforms=x64 /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile="$env:PFX_PATH" /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" /p:PackageCertificatePassword="PepperOS!" > "$env:RUNNER_TEMP\build.log" 2>&1
           if ($LASTEXITCODE -ne 0) { throw "msbuild failed with exit code $LASTEXITCODE" }
 
       # Build-log capture: Actions logs are not reachable from outside, so a
       # failed build must leave its log as an artifact to be diagnosed.
+      # Detailed verbosity, uploaded always: this run is a diagnostic for the
+      # CoreCLR payload (where the UWPHOST stub comes from, and what should
+      # produce PepperOS.dll). Remove /v:detailed once the fix lands.
       - name: Upload build log
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: BuildLog
