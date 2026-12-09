@@ -18,7 +18,8 @@ namespace PepperOS
         {
             try
             {
-                string path = Path.Combine(ApplicationData.Current.LocalState.Path, FileName);
+                // LocalFolder is the on-disk LocalState directory.
+                string path = Path.Combine(ApplicationData.Current.LocalFolder.Path, FileName);
                 File.AppendAllText(path, DateTimeOffset.UtcNow.ToString("o") + " " + line + "\r\n");
             }
             catch
