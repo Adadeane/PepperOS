@@ -80,5 +80,18 @@
     </ItemGroup>
     <Message Text="Removed duplicate contract references: @(_DuplicateContract)" Importance="high" />
   </Target>
+
+  <!-- PepperOS fix (2026-12-09): the appx packaging step omits the compiled
+       assembly. With UseDotNetNativeToolchain=false the IL assembly IS the
+       app, but the payload only gets the exe stub, so activation dies at the
+       loader on the Xbox (splash, then instant close). Add it explicitly. -->
+  <Target Name="IncludeAppAssemblyInAppx" BeforeTargets="GetAppxPackagePayload;CreateAppxPackage">
+    <ItemGroup>
+      <AppxPackagePayload Include="$(TargetDir)PepperOS.dll">
+        <TargetPath>PepperOS.dll</TargetPath>
+      </AppxPackagePayload>
+    </ItemGroup>
+    <Message Text="Including PepperOS.dll in appx payload: $(TargetDir)PepperOS.dll" Importance="high" />
+  </Target>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
 </Project>

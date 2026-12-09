@@ -1,7 +1,8 @@
 # PepperOS
 
 A native UWP shell for the PepperOS web OS. The app is just a full-screen
-WebView2 pointed at https://os.evilwizardco.com — all of the OS itself lives
+legacy WebView (WebView2 is not supported on Xbox) pointed at
+https://os.evilwizardco.com — all of the OS itself lives
 on the web, so new apps and games ship by deploying to the server, with no
 new package needed.
 

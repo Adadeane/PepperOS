@@ -51,3 +51,18 @@ jobs:
         with:
           name: PepperOS-Cert
           path: ${{ env.CER_PATH }}
+
+      - name: Verify app assembly is packaged
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem -Recurse -Filter *.msixbundle PepperOS\AppPackages | Select-Object -First 1
+          $tmp = Join-Path $env:RUNNER_TEMP "msixcheck"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          Copy-Item $bundle.FullName "$tmp\pkg.zip"
+          Expand-Archive "$tmp\pkg.zip" -DestinationPath "$tmp\bundle" -Force
+          $msix = Get-ChildItem -Recurse -Filter *.msix "$tmp\bundle" | Select-Object -First 1
+          Copy-Item $msix.FullName "$tmp\app.zip"
+          Expand-Archive "$tmp\app.zip" -DestinationPath "$tmp\app" -Force
+          Get-ChildItem -Recurse "$tmp\app" | ForEach-Object { echo $_.FullName }
+          if (-not (Test-Path "$tmp\app\PepperOS.dll")) { throw "PepperOS.dll missing from package" }
+          echo "PepperOS.dll present in package"
