@@ -36,7 +36,12 @@
     <OutputPath>bin\x64\Release\</OutputPath>
     <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
     <EnableDotNetNativeCompatibleProfile>true</EnableDotNetNativeCompatibleProfile>
-    <UseDotNetNativeToolchain>false</UseDotNetNativeToolchain>
+    <!-- PepperOS fix (2026-12-09): with the toolchain off, the appx packaging
+         step omits the compiled assembly, so the bundle held only the 8 KB
+         apphost stub and the app died at the loader on the Xbox (splash, then
+         instant close). .NET Native is the standard UWP Release config: ILC
+         compiles the IL into the native exe, so no DLL is needed. -->
+    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="App.cs" />
@@ -85,13 +90,5 @@
        assembly. With UseDotNetNativeToolchain=false the IL assembly IS the
        app, but the payload only gets the exe stub, so activation dies at the
        loader on the Xbox (splash, then instant close). Add it explicitly. -->
-  <Target Name="IncludeAppAssemblyInAppx" BeforeTargets="GetAppxPackagePayload;CreateAppxPackage">
-    <ItemGroup>
-      <AppxPackagePayload Include="$(TargetDir)PepperOS.dll">
-        <TargetPath>PepperOS.dll</TargetPath>
-      </AppxPackagePayload>
-    </ItemGroup>
-    <Message Text="Including PepperOS.dll in appx payload: $(TargetDir)PepperOS.dll" Importance="high" />
-  </Target>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
 </Project>

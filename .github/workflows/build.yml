@@ -52,7 +52,7 @@ jobs:
           name: PepperOS-Cert
           path: ${{ env.CER_PATH }}
 
-      - name: Verify app assembly is packaged
+      - name: Verify app code is packaged
         shell: pwsh
         run: |
           $bundle = Get-ChildItem -Recurse -Filter *.msixbundle PepperOS\AppPackages | Select-Object -First 1
@@ -64,5 +64,9 @@ jobs:
           Copy-Item $msix.FullName "$tmp\app.zip"
           Expand-Archive "$tmp\app.zip" -DestinationPath "$tmp\app" -Force
           Get-ChildItem -Recurse "$tmp\app" | ForEach-Object { echo $_.FullName }
-          if (-not (Test-Path "$tmp\app\PepperOS.dll")) { throw "PepperOS.dll missing from package" }
-          echo "PepperOS.dll present in package"
+          $dll = Test-Path "$tmp\app\PepperOS.dll"
+          $exe = Get-Item "$tmp\app\PepperOS.exe" -ErrorAction SilentlyContinue
+          $native = $null -ne $exe -and $exe.Length -gt 1MB
+          if ($dll) { echo "PepperOS.dll present in package" }
+          elseif ($native) { echo "Native PepperOS.exe present in package ($($exe.Length) bytes)" }
+          else { throw "No app code in package: no PepperOS.dll and PepperOS.exe is only $($exe.Length) bytes" }
