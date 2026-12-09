@@ -29,7 +29,7 @@ namespace PepperOS
             this.Suspending += OnSuspending;
         }
 
-        private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
+        private void OnUnhandledException(object sender, Windows.UI.Xaml.UnhandledExceptionEventArgs e)
         {
             StartupLog.WriteException("UnhandledException", e.Exception);
         }
