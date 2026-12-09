@@ -1,5 +1,4 @@
 using System;
-using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.UI.ViewManagement;
@@ -16,15 +15,10 @@ namespace PepperOS
             // Hook the crash handler FIRST, before anything else can fail.
             this.UnhandledException += OnUnhandledException;
             StartupLog.Write("App ctor start");
-            try
-            {
-                this.Resources.MergedDictionaries.Add(new XamlControlsResources());
-                StartupLog.Write("App ctor XamlControlsResources added");
-            }
-            catch (Exception ex)
-            {
-                StartupLog.WriteException("App ctor XamlControlsResources", ex);
-            }
+            // XamlControlsResources REMOVED: adding it threw E_UNEXPECTED (0x8000FFFF)
+            // at Application.get_Resources() on Xbox and killed the app before
+            // Navigate. The app uses no WinUI 2 controls, so it is pure cost.
+            StartupLog.Write("App ctor XamlControlsResources removed");
             StartupLog.Write("App ctor done");
             this.Suspending += OnSuspending;
         }
